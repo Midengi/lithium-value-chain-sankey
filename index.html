@@ -180,7 +180,7 @@
           <p><strong>Stages:</strong> Ore and brine extraction → refining → chemicals after direct trade → chemicals after re-trade. The third and fourth columns each show a complete modeled country stock; all stage weights are tonnes LCE. Assumed concentrate routes assign mined ore to a refining country, while brine stays in its extraction country.</p>
           <p><strong>Direct versus re-trade:</strong> Classification depends on the exporting country. Every net export from a country with represented refining is direct trade, even if that country also imports chemicals. Every net export from a country without represented refining is re-trade. Thus all modeled China → Republic of Korea exports are direct; Republic of Korea exports are re-trade. After-direct stock equals refining supply minus direct exports plus direct imports. Post-retrade stock applies the later non-refiner export network. Multiple non-refiner stops are collapsed into one visual movement so material is counted once. These are country-level allocations, not traced shipments. LiOH·H₂O is the hydroxide basis.</p>
           <p><strong>Production support:</strong> The default view starts only with represented extraction and scales exports when they exceed modeled refining plus supported imports. A country without represented extraction can still appear as an intermediary if supported imports reach it. Chile and Portugal production were calibrated to 246,916 t and 957 t LCE so their direct exports do not exceed modeled refining; the increments above the original production inputs are about 816 t and 257 t LCE. These are trade-balance calibrations, not independent production observations. Clearing the checkbox displays unreconciled supply as an accounting flow.</p>
-          <p><strong>Scope:</strong> The chart assumes no measured processing loss or inventory change. It links same-year country totals rather than traced shipments. The country-stock threshold groups smaller countries into a separate Other node in each of the last two stages. A country stays named if it touches a trade route above the flow threshold. Smaller routes between named countries stay connected and are faded to preserve the country balances. These controls change only the display; the underlying calculations retain full precision.</p>
+          <p><strong>Scope:</strong> The chart assumes no measured processing loss or inventory change. It links same-year country totals rather than traced shipments. The country-stock threshold strictly groups countries below the selected amount into a separate Other node in each of the last two stages. The flow threshold fades smaller routes between named countries but keeps them connected to preserve country balances. These controls change only the display; the underlying calculations retain full precision.</p>
           <p><a href="plot_data/lithium_value_chain_multistage_plot_links_2024.csv" download>Download the plot-ready CSV</a> to reproduce every threshold and supply view shown in this chart. Filter by <code>supply_view</code>, <code>threshold_t</code> and <code>node_threshold_t</code>; draw each row from <code>source</code> to <code>destination</code> with width <code>lce_t</code>.</p>
           <p><a id="multistage-balances-download" href="processed/lithium_value_chain_post_trade_2024.csv" download>Download after-direct and after-re-trade balances</a> · <a id="multistage-links-download" href="processed/lithium_value_chain_multistage_links_2024.csv" download>Download all stage links</a></p>
         </div>
@@ -234,15 +234,6 @@
         .map(r => r.country));
       const postNamed = new Set(data.balances.filter(r => r.post_trade_chemicals_t >= nodeThreshold)
         .map(r => r.country));
-      data.direct.forEach(r => {
-        if (r.lce_t >= flowThreshold) afterNamed.add(r.destination.slice(14));
-      });
-      data.retrade.forEach(r => {
-        if (r.lce_t >= flowThreshold) {
-          afterNamed.add(r.source.slice(14));
-          postNamed.add(r.destination.slice(14));
-        }
-      });
       const mapped = label => label.startsWith('After-direct: ') && !afterNamed.has(label.slice(14))
         ? 'Other after-direct countries'
         : label.startsWith('Post-retrade: ') && !postNamed.has(label.slice(14))
@@ -270,17 +261,22 @@
       });
     }
 
-    function sankeyVerticalPositions(labels, stages, values, chartHeight, pad) {
+    function sankeyVerticalPositions(labels, stages, values, chartHeight, pad, fixed = false) {
       const positions = Array(labels.length);
       const stageCount = Math.max(...stages) + 1;
+      const gap = pad / (chartHeight - 54);
+      const groups = Array.from({length:stageCount},(_,stage) =>
+        labels.map((_,index) => index).filter(index => stages[index] === stage));
+      const fixedScale = Math.min(...groups.map(indices =>
+        (1 - (indices.length - 1) * gap) / indices.reduce((sum,index) => sum + values[index],0)));
       for (let stage = 0; stage < stageCount; stage++) {
-        const indices = labels.map((_,index) => index).filter(index => stages[index] === stage);
+        const indices = groups[stage];
         indices.sort((a,b) => Number(labels[a].startsWith('Other ')) - Number(labels[b].startsWith('Other '))
           || values[b] - values[a] || labels[a].localeCompare(labels[b]));
-        const gap = pad / (chartHeight - 54);
         const total = indices.reduce((sum,index) => sum + values[index],0);
-        const scale = total ? (0.92 - (indices.length - 1) * gap) / total : 0;
-        let top = 0.04;
+        const scale = fixed ? fixedScale : total ? (0.92 - (indices.length - 1) * gap) / total : 0;
+        const occupied = total * scale + (indices.length - 1) * gap;
+        let top = fixed ? stage >= 2 ? 1 - occupied : (1 - occupied) / 2 : 0.04;
         for (const index of indices) {
           positions[index] = top;
           top += values[index] * scale + gap;
@@ -336,9 +332,9 @@
       for (const label of labels) stageCounts[stageOf(label)]++;
       const chartHeight = Math.max(1100,Math.min(2800,Math.max(...stageCounts)*28+160));
       const nodeValue = label => Math.max(incoming.get(label) || 0, outgoing.get(label) || 0);
-      const nodeY = sankeyVerticalPositions(labels,labels.map(stageOf),labels.map(nodeValue),chartHeight,12);
+      const nodeY = sankeyVerticalPositions(labels,labels.map(stageOf),labels.map(nodeValue),chartHeight,12,true);
       const trace = {
-        type:'sankey',orientation:'h',arrangement:'snap',
+        type:'sankey',orientation:'h',arrangement:'fixed',
         node:{
           label:labels.map(label => label.replace(/^Post-retrade: /,'')
             .replace(/^After-direct: /,'After direct · ')
@@ -374,7 +370,7 @@
       document.getElementById('adjustment-panel').hidden = true;
       document.getElementById('remove-unreconciled-control').hidden = false;
       document.getElementById('node-threshold-control').hidden = false;
-      document.querySelector('label[for="threshold"]').textContent = 'Minimum trade route shown separately';
+      document.querySelector('label[for="threshold"]').textContent = 'Minimum named-country flow highlighted';
       document.getElementById('multistage-basis').hidden = false;
       document.getElementById('concentrate-method').hidden = true;
       document.getElementById('chemicals-method').hidden = true;
@@ -385,7 +381,7 @@
         + 'Exports from refining countries: <strong>' + weightFmt(data.summary.direct_first_hop_t)
         + ' t LCE</strong>; net export legs from non-refining countries: <strong>' + weightFmt(data.summary.retrade_net_trade_t)
         + ' t LCE</strong> (shown as ' + weightFmt(data.summary.retrade_t)
-        + ' t LCE of unique stock after collapsing repeated re-trade). Smaller countries are combined into Other in each of the last two columns. Countries with a route above the flow threshold stay named. Small links between named countries remain, but are faded, to keep every node balanced.';
+        + ' t LCE of unique stock after collapsing repeated re-trade). The country-stock threshold takes priority: countries below it are combined into Other in each of the last two columns, regardless of route size. The flow threshold only fades smaller links between named countries, keeping every node balanced.';
       document.getElementById('chart').setAttribute('aria-label','Four-stage Sankey from extraction and refining to country chemical stocks after direct trade and after re-trade');
       document.getElementById('total-label').textContent = 'After re-trade stock';
       document.getElementById('total').textContent = weightFmt(data.summary.post_trade_chemicals_t);
