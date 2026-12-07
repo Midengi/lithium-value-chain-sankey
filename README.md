@@ -1,7 +1,9 @@
 # Global Lithium Value Chain Trade Flows
 
-This public repository hosts a single self-contained, interactive 2024 lithium value-chain dashboard through GitHub Pages.
+This public repository hosts an interactive 2024 lithium value-chain dashboard and its plot-ready full value-chain data through GitHub Pages.
 
 Open the dashboard at [https://midengi.github.io/lithium-value-chain-sankey/](https://midengi.github.io/lithium-value-chain-sankey/).
 
-The original source CSVs, calculated CSVs, and Python builders are retained in a separate private repository. The modeled values needed to draw the charts are embedded in `index.html` and are publicly inspectable.
+Download the [full value-chain plot-ready CSV](plot_data/lithium_value_chain_multistage_plot_links_2024.csv). Filter by `supply_view` (`supported` or `all`) and `threshold_t`; draw each row from `source` to `destination` with width `lce_t`. Stage positions, labels, colors, and grouping flags are included. This CSV is the direct plotted data, with no raw tariff-line declarations or intermediate calculations.
+
+The original source CSVs, intermediate tables, and Python builders are retained in a separate private repository. Other chart data remain embedded in `index.html` and are publicly inspectable.
