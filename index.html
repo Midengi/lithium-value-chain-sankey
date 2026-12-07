@@ -270,6 +270,25 @@
       });
     }
 
+    function sankeyVerticalPositions(labels, stages, values, chartHeight, pad) {
+      const positions = Array(labels.length);
+      const stageCount = Math.max(...stages) + 1;
+      for (let stage = 0; stage < stageCount; stage++) {
+        const indices = labels.map((_,index) => index).filter(index => stages[index] === stage);
+        indices.sort((a,b) => Number(labels[a].startsWith('Other ')) - Number(labels[b].startsWith('Other '))
+          || values[b] - values[a] || labels[a].localeCompare(labels[b]));
+        const gap = pad / (chartHeight - 54);
+        const total = indices.reduce((sum,index) => sum + values[index],0);
+        const scale = total ? (0.92 - (indices.length - 1) * gap) / total : 0;
+        let top = 0.04;
+        for (const index of indices) {
+          positions[index] = top;
+          top += values[index] * scale + gap;
+        }
+      }
+      return positions;
+    }
+
     function renderMultistage() {
       const removeUnreconciled = document.getElementById('remove-unreconciled').checked;
       const data = datasets.multistage[removeUnreconciled ? 'supported' : 'all'];
@@ -316,6 +335,8 @@
       const stageCounts = [0,0,0,0];
       for (const label of labels) stageCounts[stageOf(label)]++;
       const chartHeight = Math.max(1100,Math.min(2800,Math.max(...stageCounts)*28+160));
+      const nodeValue = label => Math.max(incoming.get(label) || 0, outgoing.get(label) || 0);
+      const nodeY = sankeyVerticalPositions(labels,labels.map(stageOf),labels.map(nodeValue),chartHeight,12);
       const trace = {
         type:'sankey',orientation:'h',arrangement:'snap',
         node:{
@@ -324,6 +345,7 @@
             .replace(/^Refining: /,'').replace(/^Untracked source: /,'Untracked · ')
             .replace(/^Ore: /,'Ore · ').replace(/^Brine: /,'Brine · ')),
           x:labels.map(label => [0.01,0.34,0.66,0.99][stageOf(label)]),
+          y:nodeY,
           color:labels.map(nodeColor),customdata:nodeHover,pad:12,thickness:15,
           line:{color:'#17314b',width:.7},hovertemplate:'%{customdata}<extra></extra>'
         },
@@ -551,9 +573,16 @@
         ...targets.map(() => 0.99)
       ];
       const chartHeight = concentrate ? 560 : Math.max(980, Math.min(2600, Math.max(sources.length, targets.length) * 32));
+      const nodeValues = Array(nodeLabels.length).fill(0);
+      for (let i = 0; i < linkValue.length; i++) {
+        nodeValues[linkSource[i]] += linkValue[i];
+        nodeValues[linkTarget[i]] += linkValue[i];
+      }
+      const nodeY = sankeyVerticalPositions(nodeLabels,
+        nodeLabels.map((_,index) => index < sources.length ? 0 : 1),nodeValues,chartHeight,8);
       const trace = {
         type:'sankey', orientation:'h', arrangement:'snap',
-        node:{label:nodeLabels, x:nodeX, color:nodeColors, customdata:nodeHover, pad:8, thickness:15,
+        node:{label:nodeLabels, x:nodeX, y:nodeY, color:nodeColors, customdata:nodeHover, pad:8, thickness:15,
           line:{color:'#17314b',width:.7}, hovertemplate:'%{customdata}<extra></extra>'},
         link:{source:linkSource,target:linkTarget,value:linkValue,color:linkColor,label:linkLabel,
           hovertemplate:'%{label}<extra></extra>'}
