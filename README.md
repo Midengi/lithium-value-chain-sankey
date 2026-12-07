@@ -4,6 +4,6 @@ This public repository hosts an interactive 2024 lithium value-chain dashboard a
 
 Open the dashboard at [https://midengi.github.io/lithium-value-chain-sankey/](https://midengi.github.io/lithium-value-chain-sankey/).
 
-Download the [full value-chain plot-ready CSV](plot_data/lithium_value_chain_multistage_plot_links_2024.csv). The four columns are extraction, refining, country stock after direct trade, and country stock after re-trade. Filter by `supply_view` (`supported` or `all`) and `threshold_t`; draw each row from `source` to `destination` with width `lce_t`. Stage positions, labels, colors, and grouping flags are included. This CSV is the direct plotted data, with no raw tariff-line declarations or intermediate calculations.
+Download the [full value-chain plot-ready CSV](plot_data/lithium_value_chain_multistage_plot_links_2024.csv). The four columns are extraction, refining, country stock after direct trade, and country stock after re-trade. Filter by `supply_view` (`supported` or `all`) and `threshold_t`; draw each row from `source` to `destination` with width `lce_t`. Stage positions, labels, and colors are included. A `grouped` flag marks routes below the selected threshold; they appear faded as Other but remain connected to their countries. This CSV is the direct plotted data, with no raw tariff-line declarations or intermediate calculations.
 
 The original source CSVs, intermediate tables, and Python builders are retained in a separate private repository. Other chart data remain embedded in `index.html` and are publicly inspectable.
