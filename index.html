@@ -333,17 +333,17 @@
       for (const label of labels) stageCounts[stageOf(label)]++;
       const chartHeight = Math.max(1100,Math.min(2800,Math.max(...stageCounts)*28+160));
       const nodeValue = label => Math.max(incoming.get(label) || 0, outgoing.get(label) || 0);
-      const nodeY = sankeyVerticalPositions(labels,labels.map(stageOf),labels.map(nodeValue),chartHeight,12,true);
+      const nodeY = sankeyVerticalPositions(labels,labels.map(stageOf),labels.map(nodeValue),chartHeight,16,true);
       const trace = {
         type:'sankey',orientation:'h',arrangement:'fixed',
         node:{
-          label:labels.map(label => label.replace(/^Post-retrade: /,'')
+          label:labels.map(label => label.startsWith('Other ') ? 'Other' : label.replace(/^Post-retrade: /,'')
             .replace(/^After-direct: /,'After direct · ')
             .replace(/^Refining: /,'').replace(/^Untracked source: /,'Untracked · ')
             .replace(/^Ore: /,'Ore · ').replace(/^Brine: /,'Brine · ')),
           x:labels.map(label => [0.01,0.34,0.66,0.99][stageOf(label)]),
           y:nodeY,
-          color:labels.map(nodeColor),customdata:nodeHover,pad:12,thickness:15,
+          color:labels.map(nodeColor),customdata:nodeHover,pad:16,thickness:15,
           line:{color:'#17314b',width:.7},hovertemplate:'%{customdata}<extra></extra>'
         },
         link:{
